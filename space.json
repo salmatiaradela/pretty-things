@@ -1,0 +1,8 @@
+{
+  "description": "A fashion e-commerce website for Sal Pretty Things, a cute minimalist boutique selling tops, bottoms, accessories and footwear, with shopping cart, wishlist, product details and checkout.",
+  "entry": "client/dist/index.html",
+  "name": "Sal Pretty Things",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "sal-pretty-things"
+}
