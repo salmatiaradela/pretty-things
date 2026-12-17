@@ -16,7 +16,26 @@ export const IMAGES: Record<string, string> = {
 };
 
 import type { Product } from "./types";
-export type { CartItem, Order, Product, Profile, Store } from "./types";
+export type { AdminMessage, AdminProduct, CartItem, Customer, Dashboard, DashboardStats, Order, OrderStatus, Product, Profile, Store, StoreProduct, StoreSettings } from "./types";
+
+export const ORDER_STATUSES = [
+  { value: "diproses", label: "Diproses", chip: "bg-[#FFF0B8] text-[#8a5a12]" },
+  { value: "dikemas", label: "Dikemas", chip: "bg-[#FDE7EF] text-[#a33b5e]" },
+  { value: "dikirim", label: "Dikirim", chip: "bg-[#A8D8F0] text-[#17455e]" },
+  { value: "selesai", label: "Selesai", chip: "bg-[#D8F0E0] text-[#2e7d4f]" },
+  { value: "dibatalkan", label: "Dibatalkan", chip: "bg-[#EDE9DF] text-[#6f6a5e]" },
+] as const;
+
+export function orderStatusMeta(status: string) {
+  return ORDER_STATUSES.find((s) => s.value === status) ?? ORDER_STATUSES[0];
+}
+
+export const PAYMENT_LABELS: Record<string, string> = {
+  "bank-transfer": "Transfer Bank",
+  "e-wallet": "E-Wallet",
+  card: "Kartu Kredit/Debit",
+  cod: "Bayar di Tempat (COD)",
+};
 
 export const CATEGORY_LABELS: Record<string, string> = {
   tops: "Atasan",

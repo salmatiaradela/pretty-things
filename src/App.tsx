@@ -25,6 +25,7 @@ Wallet,
 X,
 } from "lucide-react";
 import { api } from "./api";
+import { AdminPage } from "./Admin";
 import {
 CATEGORY_LABELS,
 IMAGES,
@@ -66,6 +67,7 @@ type View =
   | { name: "cart" }
   | { name: "checkout" }
   | { name: "account" }
+  | { name: "admin" }
   | { name: "tracking"; code?: string; email?: string }
   | { name: "about" }
   | { name: "contact" }
@@ -184,7 +186,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#FFF6D6] text-[#222222]">
-      <AnnouncementBar />
+      <AnnouncementBar settings={data.settings} />
       <Header
         view={view}
         cartCount={cartCount}
@@ -212,6 +214,7 @@ export function App() {
         {view.name === "checkout" && <CheckoutPage data={data} h={handlers} />}
         {view.name === "success" && <SuccessPage order={view.order} h={handlers} />}
         {view.name === "account" && <AccountPage data={data} h={handlers} />}
+        {view.name === "admin" && <AdminPage toast={toast} goHome={() => go({ name: "home" })} />}
         {view.name === "tracking" && (
           <TrackingPage key={`${view.code ?? ""}-${view.email ?? ""}`} h={handlers} initialCode={view.code ?? ""} initialEmail={view.email ?? ""} />
         )}
@@ -233,12 +236,14 @@ export function App() {
   );
 }
 
-function AnnouncementBar() {
+function AnnouncementBar({ settings }: { settings: Store["settings"] }) {
   return (
     <div className="bg-[#A8D8F0] px-4 py-2.5 text-center">
       <p className="text-[13px] font-black tracking-wide text-[#17455e] sm:text-sm">
-        Selamat datang di toko kecil kami! Nikmati DISKON 10% untuk pembelian pertamamu ♡
-        <span className="ml-2 rounded-full bg-white/70 px-2 py-0.5 text-xs">Kode: PRETTY10</span>
+        {settings.announcement}
+        {settings.promoCode && (
+          <span className="ml-2 rounded-full bg-white/70 px-2 py-0.5 text-xs">Kode: {settings.promoCode}</span>
+        )}
       </p>
     </div>
   );
@@ -441,6 +446,7 @@ function Header({
               { label: "Lacak Pesanan", view: { name: "tracking" } as View, active: false },
               { label: "Hubungi Kami", view: { name: "contact" } as View, active: false },
               { label: "FAQ", view: { name: "faq" } as View, active: false },
+              { label: "Admin Toko", view: { name: "admin" } as View, active: false },
             ].map((item) => (
               <li key={item.label}>
                 <button
@@ -520,6 +526,7 @@ function Footer({ go, toast }: { go: (v: View) => void; toast: (m: string) => vo
             { label: "Tentang Kami", view: { name: "about" } },
             { label: "Hubungi Kami", view: { name: "contact" } },
             { label: "FAQ", view: { name: "faq" } },
+            { label: "Admin Toko", view: { name: "admin" } },
           ])}
           <div>
             <h3 className="font-display mb-3 text-base font-semibold">Ikut Klub Pretty ✿</h3>
@@ -703,6 +710,7 @@ function HomePage({ data, h }: { data: Store; h: Handlers }) {
       </section>
 
       {/* Banner promo */}
+      {data.settings.promoCode && (
       <section className="relative mt-14 overflow-hidden rounded-[28px] bg-[#A8D8F0] px-6 py-10 text-center sm:px-10">
         <span className="pointer-events-none absolute left-6 top-5 text-2xl text-white/80" aria-hidden="true">♡</span>
         <span className="pointer-events-none absolute bottom-5 right-8 text-2xl text-white/80" aria-hidden="true">✿</span>
@@ -710,8 +718,8 @@ function HomePage({ data, h }: { data: Store; h: Handlers }) {
         <SallyBunny className="mx-auto h-24 w-auto" />
         <h2 className="font-display mt-2 text-3xl font-semibold text-[#17455e] sm:text-4xl">Hadiah Kecil untukmu!</h2>
         <p className="mx-auto mt-2 max-w-md font-bold text-[#2c5a75]">
-          Dapatkan DISKON 10% untuk pesanan pertamamu dengan kode{" "}
-          <span className="rounded-full bg-white px-2.5 py-0.5 font-black text-[#e87f1e]">PRETTY10</span>
+          Dapatkan DISKON {data.settings.promoRatePercent}% untuk pesanan pertamamu dengan kode{" "}
+          <span className="rounded-full bg-white px-2.5 py-0.5 font-black text-[#e87f1e]">{data.settings.promoCode}</span>
         </p>
         <button
           type="button"
@@ -721,6 +729,7 @@ function HomePage({ data, h }: { data: Store; h: Handlers }) {
           BELANJA SEKARANG
         </button>
       </section>
+      )}
 
       {/* Terlaris */}
       <section className="mt-14">
@@ -1190,12 +1199,14 @@ function WishlistPage({ data, h }: { data: Store; h: Handlers }) {
 }
 
 function cartTotals(data: Store, promoCode: string) {
+  const s = data.settings;
   const subtotal = data.cart.reduce((sum, item) => {
     const p = data.products.find((prod) => prod.id === item.productId);
     return sum + (p ? p.price * item.qty : 0);
   }, 0);
-  const discount = promoCode.trim().toUpperCase() === "PRETTY10" ? Math.round(subtotal * 0.1) : 0;
-  const shipping = subtotal === 0 || subtotal - discount >= 300000 ? 0 : 15000;
+  const promoValid = s.promoCode.trim() !== "" && promoCode.trim().toUpperCase() === s.promoCode.trim().toUpperCase();
+  const discount = promoValid ? Math.round((subtotal * s.promoRatePercent) / 100) : 0;
+  const shipping = subtotal === 0 || subtotal - discount >= s.freeShippingThreshold ? 0 : s.shippingFee;
   return { subtotal, discount, shipping, total: subtotal - discount + shipping };
 }
 
@@ -1211,7 +1222,7 @@ function OrderSummary({
   children?: ReactNode;
 }) {
   const t = cartTotals(data, promoCode);
-  const toFreeShipping = Math.max(0, 300000 - (t.subtotal - t.discount));
+  const toFreeShipping = Math.max(0, data.settings.freeShippingThreshold - (t.subtotal - t.discount));
   return (
     <aside className="h-fit rounded-[28px] bg-white p-6 ring-1 ring-[#f3e7c3]">
       <h2 className="font-display text-xl font-semibold">Ringkasan Pesanan</h2>
@@ -1233,12 +1244,12 @@ function OrderSummary({
             id="promo-code"
             value={promoCode}
             onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-            placeholder="Coba PRETTY10"
+            placeholder={data.settings.promoCode ? `Coba ${data.settings.promoCode}` : "Kode promo"}
             className="mt-1.5 h-11 w-full rounded-full bg-[#FFF6D6] px-4 font-bold uppercase outline-none ring-1 ring-[#f0e3bd] placeholder:normal-case placeholder:text-[#b6ad97] focus:ring-2 focus:ring-[#FF9F43]"
           />
           {promoCode.trim() &&
             (t.discount > 0 ? (
-              <p className="mt-1.5 text-sm font-bold text-[#2e7d4f]">Kode diterima! Diskon 10% diterapkan ♡</p>
+              <p className="mt-1.5 text-sm font-bold text-[#2e7d4f]">Kode diterima! Diskon {data.settings.promoRatePercent}% diterapkan ♡</p>
             ) : (
               <p className="mt-1.5 text-sm font-bold text-[#a33b5e]">Kode itu belum kami kenal.</p>
             ))}
@@ -1251,7 +1262,7 @@ function OrderSummary({
         </div>
         {t.discount > 0 && (
           <div className="flex justify-between text-[#2e7d4f]">
-            <dt>Diskon (PRETTY10)</dt>
+            <dt>Diskon ({data.settings.promoCode})</dt>
             <dd>-{formatIDR(t.discount)}</dd>
           </div>
         )}
@@ -1747,7 +1758,7 @@ function AccountPage({ data, h }: { data: Store; h: Handlers }) {
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-display font-semibold">{o.code}</p>
                     <span className="rounded-full bg-[#A8D8F0] px-2.5 py-0.5 text-[11px] font-black text-[#17455e]">
-                      {orderStage(o.createdAt).label}
+                      {orderStage(o.status).label}
                     </span>
                   </div>
                   <p className="mt-1 text-sm font-semibold text-[#6f6a5e]">
@@ -1771,18 +1782,42 @@ function AccountPage({ data, h }: { data: Store; h: Handlers }) {
           )}
         </section>
       </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-[28px] bg-[#E3F2FB] px-6 py-5">
+        <SallyBunny className="h-14 w-auto" />
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-lg font-semibold text-[#17455e]">Pemilik toko?</p>
+          <p className="text-sm font-semibold text-[#2c5a75]">
+            Masuk ke halaman admin untuk mengelola pesanan, produk, dan pelanggan.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => h.go({ name: "admin" })}
+          className="rounded-full bg-[#FF9F43] px-6 py-3 font-display font-semibold text-white shadow-[0_6px_18px_rgba(255,159,67,0.5)] transition hover:bg-[#f08a26] active:scale-95"
+        >
+          Masuk Admin
+        </button>
+      </div>
     </div>
   );
 }
 
 /* ------------------------------ Lacak Pesanan ------------------------------- */
 
-function orderStage(createdAtIso: string): { step: number; label: string } {
-  const hours = (Date.now() - new Date(createdAtIso).getTime()) / 3_600_000;
-  if (hours >= 72) return { step: 3, label: "Selesai" };
-  if (hours >= 24) return { step: 2, label: "Dikirim" };
-  if (hours >= 2) return { step: 1, label: "Dikemas" };
-  return { step: 0, label: "Diproses" };
+function orderStage(status: Order["status"]): { step: number; label: string } {
+  switch (status) {
+    case "selesai":
+      return { step: 3, label: "Selesai" };
+    case "dikirim":
+      return { step: 2, label: "Dikirim" };
+    case "dikemas":
+      return { step: 1, label: "Dikemas" };
+    case "dibatalkan":
+      return { step: -1, label: "Dibatalkan" };
+    default:
+      return { step: 0, label: "Diproses" };
+  }
 }
 
 function TrackingPage({
@@ -1825,7 +1860,7 @@ function TrackingPage({
     { label: "Dalam Pengiriman", hint: "Paket meluncur ke alamatmu", icon: Truck },
     { label: "Terkirim", hint: "Selamat memakai hal cantik barumu!", icon: PackageCheck },
   ];
-  const stage = order ? orderStage(order.createdAt) : null;
+  const stage = order ? orderStage(order.status) : null;
 
   return (
     <div className="pt-8">

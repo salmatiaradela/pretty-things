@@ -18,6 +18,24 @@ tidak bisa melihatnya dari server. Checkout tetap membuat kode pesanan
 **Foto produk:** foto asli produk (21 JPG) disertakan sebagai data URI base64
 di `src/images-*.ts`, jadi tampilannya sama seperti versi Muse.
 
+## Halaman Admin
+
+Tautan **Admin Toko** ada di footer dan tombol **Masuk Admin** di halaman
+Akun Saya. Saat pertama dibuka, admin dibuat dengan kode penyiapan sekali
+pakai yang sama dengan versi Muse (satu kode untuk kedua versi); setelah itu
+masuk dengan nama pengguna dan kata sandi pilihanmu sendiri. Dasbor admin
+punya tab Ringkasan, Pesanan, Produk, Pelanggan, Pesan, dan Pengaturan:
+ubah status pesanan (Diproses → Dikemas → Dikirim → Selesai / Dibatalkan),
+sunting / sembunyikan / tambah produk, lihat pelanggan dan pesan kontak +
+newsletter, serta atur kode promo, diskon, gratis ongkir, dan teks bar
+pengumuman — semuanya langsung berlaku di toko ini.
+
+**Batasan penting versi ini:** akun admin, pesanan, produk suntingan, dan
+pengaturan juga tersimpan di **localStorage browser pengunjung**. Jadi admin
+hanya melihat pesanan yang dibuat di browser/perangkat yang sama, dan akun
+admin yang dibuat di satu perangkat tidak dikenal di perangkat lain. Di
+versi Muse (database bersama), semua itu terlihat dari mana saja.
+
 ## Catatan repo
 
 Folder `client/`, `server/`, dan `drizzle/` di repo ini adalah source versi
